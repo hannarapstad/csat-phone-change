@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weekly CSAT & Calls Contact Rate</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #fff;
+            min-height: 100vh;
+            padding: 30px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        h1 {
+            text-align: center;
+            font-size: 24px;
+            font-weight: 500;
+            margin-bottom: 8px;
+            color: #fff;
+        }
+        .subtitle {
+            text-align: center;
+            font-size: 13px;
+            color: rgba(255,255,255,0.5);
+            margin-bottom: 30px;
+        }
+        .chart-wrapper {
+            background: rgba(255,255,255,0.03);
+            border-radius: 16px;
+            padding: 30px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .legend {
+            display: flex;
+            justify-content: center;
+            gap: 40px;
+            margin-bottom: 20px;
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 14px;
+            color: rgba(255,255,255,0.8);
+            cursor: pointer;
+            padding: 8px 16px;
+            border-radius: 20px;
+            transition: background 0.2s;
+        }
+        .legend-item:hover {
+            background: rgba(255,255,255,0.1);
+        }
+        .legend-item.disabled {
+            opacity: 0.4;
+        }
+        .legend-color {
+            width: 24px;
+            height: 4px;
+            border-radius: 2px;
+        }
+        .legend-csat {
+            background: #3b82f6;
+        }
+        .legend-calls {
+            background: #ef4444;
+        }
+        .chart-container {
+            position: relative;
+            height: 500px;
+        }
+        canvas {
+            cursor: crosshair;
+        }
+        .tooltip {
+            position: absolute;
+            background: rgba(30, 41, 59, 0.95);
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 8px;
+            padding: 12px 16px;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.15s;
+            font-size: 13px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+            z-index: 100;
+            min-width: 180px;
+        }
+        .tooltip.visible {
+            opacity: 1;
+        }
+        .tooltip-title {
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #fff;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            padding-bottom: 8px;
+        }
+        .tooltip-row {
+            display: flex;
+            justify-content: space-between;
+            margin: 4px 0;
+            color: rgba(255,255,255,0.8);
+        }
+        .tooltip-row .value {
+            font-weight: 600;
+        }
+        .tooltip-row.csat .value { color: #3b82f6; }
+        .tooltip-row.calls .value { color: #ef4444; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Weekly CSAT & Calls Contact Rate Comparison</h1>
+        <p class="subtitle">Period: 01 Sep 2025 – 11 Jan 2026</p>
+        
+        <div class="chart-wrapper">
+            <div class="legend">
+                <div class="legend-item" data-series="csat" onclick="toggleSeries('csat')">
+                    <div class="legend-color legend-csat"></div>
+                    <span>CSAT Score %</span>
+                </div>
+                <div class="legend-item" data-series="calls" onclick="toggleSeries('calls')">
+                    <div class="legend-color legend-calls"></div>
+                    <span>Calls Contact Rate %</span>
+                </div>
+            </div>
+            <div class="chart-container">
+                <canvas id="chart"></canvas>
+                <div class="tooltip" id="tooltip"></div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const data = [{"week": "2025-W36", "start_date": "2025-09-01", "end_date": "2025-09-07", "csat_pct": 78.95, "csat_good": 30, "csat_bad": 8, "csat_total": 38, "calls_pct": 9.08, "calls_contacts": 186, "calls_total": 2049}, {"week": "2025-W37", "start_date": "2025-09-08", "end_date": "2025-09-14", "csat_pct": 58.33, "csat_good": 28, "csat_bad": 20, "csat_total": 48, "calls_pct": 5.92, "calls_contacts": 107, "calls_total": 1808}, {"week": "2025-W38", "start_date": "2025-09-15", "end_date": "2025-09-21", "csat_pct": 47.06, "csat_good": 8, "csat_bad": 9, "csat_total": 17, "calls_pct": 5.9, "calls_contacts": 109, "calls_total": 1848}, {"week": "2025-W39", "start_date": "2025-09-22", "end_date": "2025-09-28", "csat_pct": 57.14, "csat_good": 8, "csat_bad": 6, "csat_total": 14, "calls_pct": 6.19, "calls_contacts": 122, "calls_total": 1971}, {"week": "2025-W40", "start_date": "2025-09-29", "end_date": "2025-10-05", "csat_pct": 80.0, "csat_good": 16, "csat_bad": 4, "csat_total": 20, "calls_pct": 7.26, "calls_contacts": 128, "calls_total": 1763}, {"week": "2025-W41", "start_date": "2025-10-06", "end_date": "2025-10-12", "csat_pct": 81.25, "csat_good": 26, "csat_bad": 6, "csat_total": 32, "calls_pct": 7.05, "calls_contacts": 112, "calls_total": 1588}, {"week": "2025-W42", "start_date": "2025-10-13", "end_date": "2025-10-19", "csat_pct": 75.0, "csat_good": 24, "csat_bad": 8, "csat_total": 32, "calls_pct": 6.79, "calls_contacts": 113, "calls_total": 1664}, {"week": "2025-W43", "start_date": "2025-10-20", "end_date": "2025-10-26", "csat_pct": 87.5, "csat_good": 21, "csat_bad": 3, "csat_total": 24, "calls_pct": 7.98, "calls_contacts": 124, "calls_total": 1554}, {"week": "2025-W44", "start_date": "2025-10-27", "end_date": "2025-11-02", "csat_pct": 76.92, "csat_good": 20, "csat_bad": 6, "csat_total": 26, "calls_pct": 8.25, "calls_contacts": 136, "calls_total": 1649}, {"week": "2025-W45", "start_date": "2025-11-03", "end_date": "2025-11-09", "csat_pct": 77.27, "csat_good": 17, "csat_bad": 5, "csat_total": 22, "calls_pct": 7.97, "calls_contacts": 116, "calls_total": 1455}, {"week": "2025-W46", "start_date": "2025-11-10", "end_date": "2025-11-16", "csat_pct": 90.0, "csat_good": 18, "csat_bad": 2, "csat_total": 20, "calls_pct": 7.05, "calls_contacts": 102, "calls_total": 1447}, {"week": "2025-W47", "start_date": "2025-11-17", "end_date": "2025-11-23", "csat_pct": 91.3, "csat_good": 21, "csat_bad": 2, "csat_total": 23, "calls_pct": 6.95, "calls_contacts": 95, "calls_total": 1366}, {"week": "2025-W48", "start_date": "2025-11-24", "end_date": "2025-11-30", "csat_pct": 72.73, "csat_good": 16, "csat_bad": 6, "csat_total": 22, "calls_pct": 6.01, "calls_contacts": 93, "calls_total": 1548}, {"week": "2025-W49", "start_date": "2025-12-01", "end_date": "2025-12-07", "csat_pct": 68.75, "csat_good": 11, "csat_bad": 5, "csat_total": 16, "calls_pct": 6.74, "calls_contacts": 98, "calls_total": 1455}, {"week": "2025-W50", "start_date": "2025-12-08", "end_date": "2025-12-14", "csat_pct": 83.33, "csat_good": 15, "csat_bad": 3, "csat_total": 18, "calls_pct": 7.64, "calls_contacts": 109, "calls_total": 1427}, {"week": "2025-W51", "start_date": "2025-12-15", "end_date": "2025-12-21", "csat_pct": 87.1, "csat_good": 27, "csat_bad": 4, "csat_total": 31, "calls_pct": 8.14, "calls_contacts": 134, "calls_total": 1646}, {"week": "2025-W52", "start_date": "2025-12-22", "end_date": "2025-12-28", "csat_pct": 86.67, "csat_good": 26, "csat_bad": 4, "csat_total": 30, "calls_pct": 10.66, "calls_contacts": 187, "calls_total": 1755}, {"week": "2026-W01", "start_date": "2025-12-29", "end_date": "2026-01-04", "csat_pct": 85.71, "csat_good": 24, "csat_bad": 4, "csat_total": 28, "calls_pct": 11.16, "calls_contacts": 187, "calls_total": 1675}, {"week": "2026-W02", "start_date": "2026-01-05", "end_date": "2026-01-11", "csat_pct": 66.67, "csat_good": 22, "csat_bad": 11, "csat_total": 33, "calls_pct": 10.25, "calls_contacts": 134, "calls_total": 1307}];
+        const phoneChangeWeek = "2025-W50";
+        
+        let showCsat = true;
+        let showCalls = true;
+        
+        const canvas = document.getElementById('chart');
+        const ctx = canvas.getContext('2d');
+        const tooltip = document.getElementById('tooltip');
+        
+        const padding = { top: 40, right: 50, bottom: 80, left: 60 };
+        let width, height, chartWidth, chartHeight;
+        
+        function setupCanvas() {
+            const dpr = window.devicePixelRatio || 1;
+            const rect = canvas.parentElement.getBoundingClientRect();
+            width = rect.width;
+            height = rect.height;
+            canvas.width = width * dpr;
+            canvas.height = height * dpr;
+            ctx.scale(dpr, dpr);
+            canvas.style.width = width + 'px';
+            canvas.style.height = height + 'px';
+            chartWidth = width - padding.left - padding.right;
+            chartHeight = height - padding.top - padding.bottom;
+        }
+        
+        function drawChart() {
+            setupCanvas();
+            ctx.clearRect(0, 0, width, height);
+            
+            const maxY = 100;
+            
+            // Draw grid
+            ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+            ctx.lineWidth = 1;
+            for (let i = 0; i <= 10; i++) {
+                const y = padding.top + (chartHeight / 10) * i;
+                ctx.beginPath();
+                ctx.moveTo(padding.left, y);
+                ctx.lineTo(width - padding.right, y);
+                ctx.stroke();
+            }
+            
+            // Y axis labels
+            ctx.fillStyle = 'rgba(255,255,255,0.5)';
+            ctx.font = '11px sans-serif';
+            ctx.textAlign = 'right';
+            for (let i = 0; i <= 10; i++) {
+                const y = padding.top + (chartHeight / 10) * i;
+                ctx.fillText((100 - i * 10) + '%', padding.left - 10, y + 4);
+            }
+            
+            // Find phone change week index
+            const phoneChangeIndex = data.findIndex(d => d.week === phoneChangeWeek);
+            
+            // Draw phone change vertical line
+            if (phoneChangeIndex !== -1) {
+                const x = padding.left + (phoneChangeIndex / (data.length - 1)) * chartWidth;
+                
+                ctx.strokeStyle = 'rgba(251, 191, 36, 0.6)';
+                ctx.lineWidth = 2;
+                ctx.setLineDash([6, 4]);
+                ctx.beginPath();
+                ctx.moveTo(x, padding.top);
+                ctx.lineTo(x, height - padding.bottom);
+                ctx.stroke();
+                ctx.setLineDash([]);
+                
+                // Annotation
+                ctx.fillStyle = 'rgba(251, 191, 36, 0.9)';
+                ctx.font = 'bold 11px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('📞 Phone Change', x, padding.top - 15);
+                ctx.font = '10px sans-serif';
+                ctx.fillText('10 Dec 2025', x, padding.top - 3);
+            }
+            
+            // Draw CSAT line
+            if (showCsat) {
+                ctx.strokeStyle = '#3b82f6';
+                ctx.lineWidth = 3;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                ctx.beginPath();
+                let started = false;
+                data.forEach((d, i) => {
+                    if (d.csat_pct !== null) {
+                        const x = padding.left + (i / (data.length - 1)) * chartWidth;
+                        const y = padding.top + (1 - d.csat_pct / maxY) * chartHeight;
+                        if (!started) {
+                            ctx.moveTo(x, y);
+                            started = true;
+                        } else {
+                            ctx.lineTo(x, y);
+                        }
+                    }
+                });
+                ctx.stroke();
+                
+                // CSAT points
+                data.forEach((d, i) => {
+                    if (d.csat_pct !== null) {
+                        const x = padding.left + (i / (data.length - 1)) * chartWidth;
+                        const y = padding.top + (1 - d.csat_pct / maxY) * chartHeight;
+                        
+                        ctx.fillStyle = '#1a1a2e';
+                        ctx.beginPath();
+                        ctx.arc(x, y, 6, 0, Math.PI * 2);
+                        ctx.fill();
+                        
+                        ctx.fillStyle = '#3b82f6';
+                        ctx.beginPath();
+                        ctx.arc(x, y, 4, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                });
+            }
+            
+            // Draw Calls line
+            if (showCalls) {
+                ctx.strokeStyle = '#ef4444';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                let started = false;
+                data.forEach((d, i) => {
+                    if (d.calls_pct !== null) {
+                        const x = padding.left + (i / (data.length - 1)) * chartWidth;
+                        const y = padding.top + (1 - d.calls_pct / maxY) * chartHeight;
+                        if (!started) {
+                            ctx.moveTo(x, y);
+                            started = true;
+                        } else {
+                            ctx.lineTo(x, y);
+                        }
+                    }
+                });
+                ctx.stroke();
+                
+                // Calls points
+                data.forEach((d, i) => {
+                    if (d.calls_pct !== null) {
+                        const x = padding.left + (i / (data.length - 1)) * chartWidth;
+                        const y = padding.top + (1 - d.calls_pct / maxY) * chartHeight;
+                        
+                        ctx.fillStyle = '#1a1a2e';
+                        ctx.beginPath();
+                        ctx.arc(x, y, 6, 0, Math.PI * 2);
+                        ctx.fill();
+                        
+                        ctx.fillStyle = '#ef4444';
+                        ctx.beginPath();
+                        ctx.arc(x, y, 4, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                });
+            }
+            
+            // X axis labels - show all weeks since we have fewer now
+            ctx.fillStyle = 'rgba(255,255,255,0.5)';
+            ctx.font = '10px sans-serif';
+            const step = Math.max(1, Math.ceil(data.length / 15));
+            data.forEach((d, i) => {
+                if (i % step === 0 || i === data.length - 1) {
+                    const x = padding.left + (i / (data.length - 1)) * chartWidth;
+                    ctx.save();
+                    ctx.translate(x, height - padding.bottom + 15);
+                    ctx.rotate(-45 * Math.PI / 180);
+                    ctx.textAlign = 'right';
+                    ctx.fillText(d.week, 0, 0);
+                    ctx.restore();
+                }
+            });
+        }
+        
+        function toggleSeries(series) {
+            if (series === 'csat') {
+                showCsat = !showCsat;
+                document.querySelector('[data-series="csat"]').classList.toggle('disabled', !showCsat);
+            } else {
+                showCalls = !showCalls;
+                document.querySelector('[data-series="calls"]').classList.toggle('disabled', !showCalls);
+            }
+            drawChart();
+        }
+        
+        canvas.addEventListener('mousemove', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const mouseX = e.clientX - rect.left;
+            
+            // Find nearest week based on X position
+            const relX = mouseX - padding.left;
+            const weekIndex = Math.round((relX / chartWidth) * (data.length - 1));
+            
+            if (weekIndex >= 0 && weekIndex < data.length) {
+                const d = data[weekIndex];
+                const x = padding.left + (weekIndex / (data.length - 1)) * chartWidth;
+                
+                // Redraw and add guide line
+                drawChart();
+                ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+                ctx.lineWidth = 1;
+                ctx.setLineDash([4, 4]);
+                ctx.beginPath();
+                ctx.moveTo(x, padding.top);
+                ctx.lineTo(x, height - padding.bottom);
+                ctx.stroke();
+                ctx.setLineDash([]);
+                
+                // Highlight points
+                if (showCsat && d.csat_pct !== null) {
+                    const y = padding.top + (1 - d.csat_pct / 100) * chartHeight;
+                    ctx.strokeStyle = '#3b82f6';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.arc(x, y, 8, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+                if (showCalls && d.calls_pct !== null) {
+                    const y = padding.top + (1 - d.calls_pct / 100) * chartHeight;
+                    ctx.strokeStyle = '#ef4444';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.arc(x, y, 8, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+                
+                // Show tooltip
+                let tooltipHtml = `<div class="tooltip-title">${d.week}<br><small style="font-weight:normal;opacity:0.7">${d.start_date} → ${d.end_date}</small></div>`;
+                
+                if (showCsat) {
+                    const csatVal = d.csat_pct !== null ? d.csat_pct.toFixed(1) + '%' : '—';
+                    const csatDetail = d.csat_total > 0 ? ` (${d.csat_good}/${d.csat_total})` : '';
+                    tooltipHtml += `<div class="tooltip-row csat"><span>CSAT</span><span class="value">${csatVal}${csatDetail}</span></div>`;
+                }
+                if (showCalls) {
+                    const callsVal = d.calls_pct !== null ? d.calls_pct.toFixed(2) + '%' : '—';
+                    const callsDetail = d.calls_total > 0 ? ` (${d.calls_contacts}/${d.calls_total})` : '';
+                    tooltipHtml += `<div class="tooltip-row calls"><span>Contact Rate</span><span class="value">${callsVal}${callsDetail}</span></div>`;
+                }
+                
+                tooltip.innerHTML = tooltipHtml;
+                tooltip.classList.add('visible');
+                
+                let tooltipX = e.clientX + 15;
+                let tooltipY = e.clientY - 10;
+                
+                if (tooltipX + 200 > window.innerWidth) {
+                    tooltipX = e.clientX - 200;
+                }
+                
+                tooltip.style.left = tooltipX + 'px';
+                tooltip.style.top = tooltipY + 'px';
+            }
+        });
+        
+        canvas.addEventListener('mouseleave', () => {
+            tooltip.classList.remove('visible');
+            drawChart();
+        });
+        
+        window.addEventListener('resize', drawChart);
+        drawChart();
+    </script>
+</body>
+</html>
